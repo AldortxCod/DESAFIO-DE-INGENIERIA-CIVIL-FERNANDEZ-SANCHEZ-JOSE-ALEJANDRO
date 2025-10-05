@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Métodos Numéricos</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .calculadora {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 800px;
+        }
+        
+        .pantalla {
+            width: 100%;
+            height: 60px;
+            font-size: 18px;
+            text-align: right;
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background: #f9f9f9;
+        }
+        
+        .botones {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .botones button {
+            height: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background: white;
+        }
+        
+        .botones button:hover {
+            background: #e9e9e9;
+        }
+        
+        .metodos {
+            margin-top: 20px;
+        }
+        
+        .selector-metodo {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .parametros {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+        
+        .parametro {
+            margin-bottom: 10px;
+        }
+        
+        .parametro label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .parametro input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .btn-calcular {
+            background: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+        
+        .btn-calcular:hover {
+            background: #45a049;
+        }
+        
+        .resultado {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 5px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculadora">
+        <h1>Calculadora de Métodos Numéricos</h1>
+        
+        <select class="selector-metodo" id="selectorMetodo">
+            <option value="biseccion">Método de Bisección</option>
+            <option value="newton">Método de Newton-Raphson</option>
+            <option value="jacobi">Método de Jacobi</option>
+            <option value="gauss-seidel">Método de Gauss-Seidel</option>
+            <option value="lu">Descomposición LU</option>
+        </select>
+        
+        <div class="parametros" id="panelParametros">
+            <!-- Los parámetros específicos se cargarán aquí -->
+        </div>
+        
+        <button class="btn-calcular" onclick="calcular()">Calcular</button>
+        
+        <div class="resultado" id="resultado">
+            El resultado aparecerá aquí...
+        </div>
+    </div>
+
+    <script>
+        // Configuración de parámetros para cada método
+        const configMetodos = {
+            biseccion: [
+                { id: 'funcion', label: 'Función f(x)', placeholder: 'x^2 - 4' },
+                { id: 'a', label: 'Límite inferior a', placeholder: '0' },
+                { id: 'b', label: 'Límite superior b', placeholder: '3' },
+                { id: 'tolerancia', label: 'Tolerancia', placeholder: '0.0001' },
+                { id: 'maxIter', label: 'Máximo iteraciones', placeholder: '100' }
+            ],
+            newton: [
+                { id: 'funcion', label: 'Función f(x)', placeholder: 'x^2 - 4' },
+                { id: 'derivada', label: 'Derivada f\'(x)', placeholder: '2*x' },
+                { id: 'x0', label: 'Valor inicial x0', placeholder: '1' },
+                { id: 'tolerancia', label: 'Tolerancia', placeholder: '0.0001' }
+            ],
+            jacobi: [
+                { id: 'matriz', label: 'Matriz A (fila por fila)', placeholder: '4,1,1|1,4,1|1,1,4' },
+                { id: 'vector', label: 'Vector b', placeholder: '1,2,3' },
+                { id: 'inicial', label: 'Vector inicial', placeholder: '0,0,0' },
+                { id: 'tolerancia', label: 'Tolerancia', placeholder: '0.0001' }
+            ]
+        };
+
+        // Cargar parámetros cuando cambie el método
+        document.getElementById('selectorMetodo').addEventListener('change', function() {
+            cargarParametros(this.value);
+        });
+
+        // Función para cargar parámetros específicos
+        function cargarParametros(metodo) {
+            const panel = document.getElementById('panelParametros');
+            const parametros = configMetodos[metodo] || [];
+            
+            panel.innerHTML = parametros.map(param => `
+                <div class="parametro">
+                    <label>${param.label}</label>
+                    <input type="text" id="${param.id}" placeholder="${param.placeholder}">
+                </div>
+            `).join('');
+        }
+
+        // Función principal de cálculo
+        function calcular() {
+            const metodo = document.getElementById('selectorMetodo').value;
+            let resultado = '';
+            
+            try {
+                switch(metodo) {
+                    case 'biseccion':
+                        resultado = metodoBiseccion();
+                        break;
+                    case 'newton':
+                        resultado = metodoNewton();
+                        break;
+                    case 'jacobi':
+                        resultado = metodoJacobi();
+                        break;
+                    default:
+                        resultado = 'Método en desarrollo...';
+                }
+            } catch (error) {
+                resultado = `Error: ${error.message}`;
+            }
+            
+            document.getElementById('resultado').textContent = resultado;
+        }
+
+        // Implementación del método de bisección
+        function metodoBiseccion() {
+            const funcion = document.getElementById('funcion').value;
+            const a = parseFloat(document.getElementById('a').value);
+            const b = parseFloat(document.getElementById('b').value);
+            const tolerancia = parseFloat(document.getElementById('tolerancia').value);
+            const maxIter = parseInt(document.getElementById('maxIter').value);
+            
+            // Implementación simplificada del método
+            let xr = 0;
+            let iter = 0;
+            let error = 1;
+            
+            let resultado = `Método de Bisección\n`;
+            resultado += `Función: ${funcion}\n`;
+            resultado += `Intervalo: [${a}, ${b}]\n`;
+            resultado += `Tolerancia: ${tolerancia}\n\n`;
+            
+            // Aquí iría la implementación completa del algoritmo
+            resultado += `Raíz aproximada: ${(a + b) / 2}\n`;
+            resultado += `(Implementación completa pendiente)`;
+            
+            return resultado;
+        }
+
+        // Implementación del método de Newton-Raphson
+        function metodoNewton() {
+            // Implementación similar adaptada al método
+            return "Resultado del método Newton-Raphson...";
+        }
+
+        // Implementación del método de Jacobi
+        function metodoJacobi() {
+            // Implementación similar adaptada al método  
+            return "Resultado del método Jacobi...";
+        }
+
+        // Cargar parámetros iniciales
+        cargarParametros('biseccion');
+    </script>
+</body>
+</html>
